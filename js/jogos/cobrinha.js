@@ -1,10 +1,163 @@
-(()=>{
-const E=Engine,c=E.canvas(500,500),x=c.getContext('2d');let snake=[{x:12,y:12},{x:11,y:12},{x:10,y:12}],dir={x:1,y:0},next={x:1,y:0},food={x:5,y:5},score=0,dead=false;
-function foodNew(){do{food={x:Math.floor(Math.random()*25),y:Math.floor(Math.random()*25)}}while(snake.some(p=>p.x===food.x&&p.y===food.y));}
-window.addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(m[e.key]){e.preventDefault();const [a,b]=m[e.key];if(a!==-dir.x||b!==-dir.y)next={x:a,y:b};}});
-let sx=0,sy=0;c.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});c.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>Math.abs(dy))next={x:Math.sign(dx),y:0};else next={x:0,y:Math.sign(dy)};},{passive:true});
-function end(){dead=true;E.saveBest('cobrinha',score);const d=E.overlay('Fim de jogo! 🐍');const p=document.createElement('p');p.textContent=`Pontos: ${score} · Recorde: ${E.best('cobrinha')}`;d.appendChild(p);E.restartButton(d);}
-function tick(){if(dead)return;dir=next;let h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};if(h.x<0||h.x>=25||h.y<0||h.y>=25||snake.some(p=>p.x===h.x&&p.y===h.y)){end();return;}snake.unshift(h);if(h.x===food.x&&h.y===food.y){score++;foodNew();}else snake.pop();draw();}
-function draw(){x.fillStyle='#111';x.fillRect(0,0,500,500);x.fillStyle='#ef4444';x.fillRect(food.x*20,food.y*20,20,20);x.fillStyle='#4ade80';snake.forEach(p=>x.fillRect(p.x*20+1,p.y*20+1,18,18));x.fillStyle='white';x.font='18px sans-serif';x.fillText('Pontos: '+score,10,22);}
-E.hud('🐍 Cobrinha');draw();setInterval(tick,120);
+(() => {
+    "use strict";
+
+    const canvas = document.getElementById("game-canvas");
+    if (!canvas) {
+        console.error("ZENTRAX SNAKE: canvas não encontrado.");
+        return;
+    }
+
+    const ctx = canvas.getContext("2d");
+    const tamanho = 20;
+    const colunas = canvas.width / tamanho;
+    const linhas = canvas.height / tamanho;
+
+    let cobra, comida, direcao, proximaDirecao;
+    let pontos = 0;
+    let rodando = false;
+    let intervalo = null;
+
+    function iniciar() {
+        cobra = [
+            { x: 5, y: 5 },
+            { x: 4, y: 5 },
+            { x: 3, y: 5 }
+        ];
+
+        direcao = { x: 1, y: 0 };
+        proximaDirecao = { x: 1, y: 0 };
+        pontos = 0;
+        rodando = true;
+        gerarComida();
+        atualizarTela();
+        clearInterval(intervalo);
+        intervalo = setInterval(atualizar, 130);
+    }
+
+    function gerarComida() {
+        do {
+            comida = {
+                x: Math.floor(Math.random() * colunas),
+                y: Math.floor(Math.random() * linhas)
+            };
+        } while (cobra.some(p => p.x === comida.x && p.y === comida.y));
+    }
+
+    function atualizar() {
+        if (!rodando) return;
+
+        direcao = proximaDirecao;
+
+        const cabeca = {
+            x: cobra[0].x + direcao.x,
+            y: cobra[0].y + direcao.y
+        };
+
+        const comeu = cabeca.x === comida.x && cabeca.y === comida.y;
+
+        if (
+            cabeca.x < 0 || cabeca.x >= colunas ||
+            cabeca.y < 0 || cabeca.y >= linhas ||
+            cobra.slice(0, comeu ? undefined : -1)
+                .some(p => p.x === cabeca.x && p.y === cabeca.y)
+        ) {
+            fimDeJogo();
+            return;
+        }
+
+        cobra.unshift(cabeca);
+
+        if (comeu) {
+            pontos++;
+            gerarComida();
+        } else {
+            cobra.pop();
+        }
+
+        atualizarTela();
+    }
+
+    function atualizarTela() {
+        ctx.fillStyle = "#080d0a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = "#14251a";
+        for (let x = 0; x < canvas.width; x += tamanho) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, canvas.height);
+            ctx.stroke();
+        }
+
+        for (let y = 0; y < canvas.height; y += tamanho) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(canvas.width, y);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = "#ff4545";
+        ctx.shadowColor = "#ff4545";
+        ctx.shadowBlur = 12;
+        ctx.fillRect(comida.x * tamanho + 3, comida.y * tamanho + 3, tamanho - 6, tamanho - 6);
+
+        ctx.shadowColor = "#00ff66";
+        ctx.shadowBlur = 12;
+
+        cobra.forEach((p, i) => {
+            ctx.fillStyle = i === 0 ? "#baffc9" : "#00d957";
+            ctx.fillRect(p.x * tamanho + 1, p.y * tamanho + 1, tamanho - 2, tamanho - 2);
+        });
+
+        ctx.shadowBlur = 0;
+
+        const placar = document.getElementById("score");
+        if (placar) placar.textContent = pontos;
+    }
+
+    function fimDeJogo() {
+        rodando = false;
+        clearInterval(intervalo);
+
+        const placar = document.getElementById("game-over");
+        if (placar) {
+            placar.hidden = false;
+            placar.textContent = `Fim de jogo! Pontuação: ${pontos}`;
+        }
+    }
+
+    function mudarDirecao(x, y) {
+        if (x === -direcao.x && y === -direcao.y) return;
+        proximaDirecao = { x, y };
+    }
+
+    document.addEventListener("keydown", e => {
+        const teclas = {
+            ArrowUp: [0, -1],
+            ArrowDown: [0, 1],
+            ArrowLeft: [-1, 0],
+            ArrowRight: [1, 0],
+            w: [0, -1],
+            s: [0, 1],
+            a: [-1, 0],
+            d: [1, 0]
+        };
+
+        if (teclas[e.key]) {
+            e.preventDefault();
+            mudarDirecao(...teclas[e.key]);
+        }
+    });
+
+    document.querySelectorAll("[data-direction]").forEach(botao => {
+        botao.addEventListener("click", () => {
+            const [x, y] = botao.dataset.direction.split(",").map(Number);
+            mudarDirecao(x, y);
+        });
+    });
+
+    const reiniciar = document.getElementById("restart");
+    if (reiniciar) reiniciar.addEventListener("click", iniciar);
+
+    iniciar();
 })();
