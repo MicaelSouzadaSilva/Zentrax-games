@@ -1,508 +1,203 @@
 (() => {
     "use strict";
 
-    const canvas = document.getElementById("game-canvas");
-    if (!canvas) {
-        console.error("ZENTRAX PONG: canvas não encontrado.");
-        return;
-    }
+    function iniciarPong() {
+        const canvas = document.getElementById("game-canvas");
+        const scoreElement = document.getElementById("score");
+        const restart = document.getElementById("restart");
+        const gameOver = document.getElementById("game-over");
 
-    const ctx = canvas.getContext("2d");
-(() => {
-    "use strict";
-
-    const canvas = document.getElementById("game-canvas");
-    if (!canvas) {
-        console.error("ZENTRAX PONG: canvas não encontrado.");
-        return;
-    }
-
-    const ctx = canvas.getContext("2d");
-
-    const largura = canvas.width;
-    const altura = canvas.height;
-
-    const raqueteAltura = 90;
-    const raqueteLargura = 12;
-
-    let jogador = altura / 2 - raqueteAltura / 2;
-    let computador = altura / 2 - raqueteAltura / 2;
-
-    let bola = {
-        x: largura / 2,
-        y: altura / 2,
-        vx: 5,
-        vy: 3,
-        tamanho: 12
-    };
-
-    let pontosJogador = 0;
-    let pontosComputador = 0;
-    let rodando = true;
-    let animacao;
-
-    const teclas = {};
-
-    document.addEventListener("keydown", e => {
-        teclas[e.key] = true;
-        if (["ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
-    });
-
-    document.addEventListener("keyup", e => {
-        teclas[e.key] = false;
-    });
-
-    function reiniciarBola(direcao) {
-        bola.x = largura / 2;
-        bola.y = altura / 2;
-        bola.vx = 5 * direcao;
-        bola.vy = (Math.random() * 4) - 2;
-    }
-
-    function desenhar() {
-        ctx.fillStyle = "#080d0a";
-        ctx.fillRect(0, 0, largura, altura);
-
-        ctx.strokeStyle = "#24502f";
-        ctx.setLineDash([10, 10]);
-        ctx.beginPath();
-        ctx.moveTo(largura / 2, 0);
-        ctx.lineTo(largura / 2, altura);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.shadowColor = "#00ff66";
-        ctx.shadowBlur = 15;
-        ctx.fillStyle = "#00ff66";
-
-        ctx.fillRect(15, jogador, raqueteLargura, raqueteAltura);
-        ctx.fillRect(largura - 27, computador, raqueteLargura, raqueteAltura);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(bola.x, bola.y, bola.tamanho, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-
-        ctx.fillStyle = "#baffc9";
-        ctx.font = "bold 32px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(pontosJogador, largura / 2 - 60, 45);
-        ctx.fillText(pontosComputador, largura / 2 + 60, 45);
-    }
-
-    function atualizar() {
-        if (!rodando) return;
-
-        if (teclas.ArrowUp || teclas.w) jogador -= 7;
-        if (teclas.ArrowDown || teclas.s) jogador += 7;
-
-        jogador = Math.max(0, Math.min(altura - raqueteAltura, jogador));
-
-        const centroComputador = computador + raqueteAltura / 2;
-        if (centroComputador < bola.y - 10) computador += 4;
-        if (centroComputador > bola.y + 10) computador -= 4;
-
-        computador = Math.max(0, Math.min(altura - raqueteAltura, computador));
-
-        bola.x += bola.vx;
-        bola.y += bola.vy;
-
-        if (bola.y <= bola.tamanho || bola.y >= altura - bola.tamanho) {
-            bola.vy *= -1;
+        if (!canvas) {
+            console.error("ZENTRAX PONG: Canvas não encontrado!");
+            return;
         }
 
-        if (
-            bola.vx < 0 &&
-            bola.x - bola.tamanho <= 27 &&
-            bola.y >= jogador &&
-            bola.y <= jogador + raqueteAltura
-        ) {
-            bola.vx = Math.abs(bola.vx) * 1.05;
-            bola.vy += (bola.y - jogador - raqueteAltura / 2) * 0.08;
+        const ctx = canvas.getContext("2d");
+
+        const W = canvas.width;
+        const H = canvas.height;
+
+        let jogador = { x: 20, y: 160, w: 12, h: 80, speed: 7 };
+        let inimigo = { x: W - 32, y: 160, w: 12, h: 80, speed: 4 };
+
+        let bola = {};
+        let pontosJogador = 0;
+        let pontosInimigo = 0;
+        let teclas = {};
+        let animacao;
+        let ativo = true;
+
+        function atualizarPlacar() {
+            if (scoreElement) {
+                scoreElement.textContent =
+                    `${pontosJogador} x ${pontosInimigo}`;
+            }
         }
 
-        if (
-            bola.vx > 0 &&
-            bola.x + bola.tamanho >= largura - 27 &&
-            bola.y >= computador &&
-            bola.y <= computador + raqueteAltura
-        ) {
-            bola.vx = -Math.abs(bola.vx) * 1.05;
-            bola.vy += (bola.y - computador - raqueteAltura / 2) * 0.08;
+        function reiniciarBola(direcao) {
+            bola = {
+                x: W / 2,
+                y: H / 2,
+                raio: 9,
+                vx: 5 * direcao,
+                vy: Math.random() > 0.5 ? 3 : -3
+            };
         }
 
-        if (bola.x < 0) {
-            pontosComputador++;
-            reiniciarBola(1);
+        function desenhar() {
+            ctx.fillStyle = "#080d0a";
+            ctx.fillRect(0, 0, W, H);
+
+            // Linha central
+            ctx.setLineDash([10, 10]);
+            ctx.strokeStyle = "#16883c";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(W / 2, 0);
+            ctx.lineTo(W / 2, H);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Raquetes
+            ctx.fillStyle = "#39ff70";
+            ctx.fillRect(jogador.x, jogador.y, jogador.w, jogador.h);
+            ctx.fillRect(inimigo.x, inimigo.y, inimigo.w, inimigo.h);
+
+            // Bola
+            ctx.beginPath();
+            ctx.arc(bola.x, bola.y, bola.raio, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowColor = "#39ff70";
+            ctx.shadowBlur = 15;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Placar visual
+            ctx.font = "bold 35px Arial";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#39ff70";
+            ctx.fillText(pontosJogador, W / 2 - 45, 45);
+            ctx.fillText(pontosInimigo, W / 2 + 45, 45);
         }
 
-        if (bola.x > largura) {
-            pontosJogador++;
-            reiniciarBola(-1);
+        function colisao(raquete) {
+            return (
+                bola.x + bola.raio > raquete.x &&
+                bola.x - bola.raio < raquete.x + raquete.w &&
+                bola.y + bola.raio > raquete.y &&
+                bola.y - bola.raio < raquete.y + raquete.h
+            );
         }
 
-        const placar = document.getElementById("score");
-        if (placar) {
-            placar.textContent = `${pontosJogador} - ${pontosComputador}`;
-        }
-    }
+        function atualizar() {
+            if (!ativo) return;
 
-    function loop() {
-        atualizar();
-        desenhar();
-        animacao = requestAnimationFrame(loop);
-    }
+            if (teclas.ArrowUp || teclas.w || teclas.W) {
+                jogador.y -= jogador.speed;
+            }
 
-    function encerrar() {
-        rodando = false;
-        cancelAnimationFrame(animacao);
-    }
+            if (teclas.ArrowDown || teclas.s || teclas.S) {
+                jogador.y += jogador.speed;
+            }
 
-    const reiniciar = document.getElementB(() => {
-    "use strict";
+            jogador.y = Math.max(0, Math.min(H - jogador.h, jogador.y));
 
-    const canvas = document.getElementById("game-canvas");
-    if (!canvas) {
-        console.error("ZENTRAX PONG: canvas não encontrado.");
-        return;
-    }
+            // Movimento do adversário
+            const centroInimigo = inimigo.y + inimigo.h / 2;
 
-    const ctx = canvas.getContext("2d");
+            if (centroInimigo < bola.y - 10) {
+                inimigo.y += inimigo.speed;
+            } else if (centroInimigo > bola.y + 10) {
+                inimigo.y -= inimigo.speed;
+            }
 
-    const largura = canvas.width;
-    const altura = canvas.height;
+            inimigo.y = Math.max(0, Math.min(H - inimigo.h, inimigo.y));
 
-    const raqueteAltura = 90;
-    const raqueteLargura = 12;
+            // Movimento da bola
+            bola.x += bola.vx;
+            bola.y += bola.vy;
 
-    let jogador = altura / 2 - raqueteAltura / 2;
-    let computador = altura / 2 - raqueteAltura / 2;
+            if (bola.y - bola.raio <= 0 || bola.y + bola.raio >= H) {
+                bola.vy *= -1;
+            }
 
-    let bola = {
-        x: largura / 2,
-        y: altura / 2,
-        vx: 5,
-        vy: 3,
-        tamanho: 12
-    };
+            if (colisao(jogador) && bola.vx < 0) {
+                bola.vx = Math.abs(bola.vx) * 1.05;
+                bola.vy += (bola.y - (jogador.y + jogador.h / 2)) * 0.08;
+            }
 
-    let pontosJogador = 0;
-    let pontosComputador = 0;
-    let rodando = true;
-    let animacao;
+            if (colisao(inimigo) && bola.vx > 0) {
+                bola.vx = -Math.abs(bola.vx) * 1.05;
+                bola.vy += (bola.y - (inimigo.y + inimigo.h / 2)) * 0.08;
+            }
 
-    const teclas = {};
+            // Pontuação
+            if (bola.x < 0) {
+                pontosInimigo++;
+                atualizarPlacar();
+                reiniciarBola(1);
+            }
 
-    document.addEventListener("keydown", e => {
-        teclas[e.key] = true;
-        if (["ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
-    });
-
-    document.addEventListener("keyup", e => {
-        teclas[e.key] = false;
-    });
-
-    function reiniciarBola(direcao) {
-        bola.x = largura / 2;
-        bola.y = altura / 2;
-        bola.vx = 5 * direcao;
-        bola.vy = (Math.random() * 4) - 2;
-    }
-
-    function desenhar() {
-        ctx.fillStyle = "#080d0a";
-        ctx.fillRect(0, 0, largura, altura);
-
-        ctx.strokeStyle = "#24502f";
-        ctx.setLineDash([10, 10]);
-        ctx.beginPath();
-        ctx.moveTo(largura / 2, 0);
-        ctx.lineTo(largura / 2, altura);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.shadowColor = "#00ff66";
-        ctx.shadowBlur = 15;
-        ctx.fillStyle = "#00ff66";
-
-        ctx.fillRect(15, jogador, raqueteLargura, raqueteAltura);
-        ctx.fillRect(largura - 27, computador, raqueteLargura, raqueteAltura);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(bola.x, bola.y, bola.tamanho, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-
-        ctx.fillStyle = "#baffc9";
-        ctx.font = "bold 32px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(pontosJogador, largura / 2 - 60, 45);
-        ctx.fillText(pontosComputador, largura / 2 + 60, 45);
-    }
-
-    function atualizar() {
-        if (!rodando) return;
-
-        if (teclas.ArrowUp || teclas.w) jogador -= 7;
-        if (teclas.ArrowDown || teclas.s) jogador += 7;
-
-        jogador = Math.max(0, Math.min(altura - raqueteAltura, jogador));
-
-        const centroComputador = computador + raqueteAltura / 2;
-        if (centroComputador < bola.y - 10) computador += 4;
-        if (centroComputador > bola.y + 10) computador -= 4;
-
-        computador = Math.max(0, Math.min(altura - raqueteAltura, computador));
-
-        bola.x += bola.vx;
-        bola.y += bola.vy;
-
-        if (bola.y <= bola.tamanho || bola.y >= altura - bola.tamanho) {
-            bola.vy *= -1;
+            if (bola.x > W) {
+                pontosJogador++;
+                atualizarPlacar();
+                reiniciarBola(-1);
+            }
         }
 
-        if (
-            bola.vx < 0 &&
-            bola.x - bola.tamanho <= 27 &&
-            bola.y >= jogador &&
-            bola.y <= jogador + raqueteAltura
-        ) {
-            bola.vx = Math.abs(bola.vx) * 1.05;
-            bola.vy += (bola.y - jogador - raqueteAltura / 2) * 0.08;
+        function loop() {
+            atualizar();
+            desenhar();
+            animacao = requestAnimationFrame(loop);
         }
 
-        if (
-            bola.vx > 0 &&
-            bola.x + bola.tamanho >= largura - 27 &&
-            bola.y >= computador &&
-            bola.y <= computador + raqueteAltura
-        ) {
-            bola.vx = -Math.abs(bola.vx) * 1.05;
-            bola.vy += (bola.y - computador - raqueteAltura / 2) * 0.08;
-        }
-
-        if (bola.x < 0) {
-            pontosComputador++;
-            reiniciarBola(1);
-        }
-
-        if (bola.x > largura) {
-            pontosJogador++;
-            reiniciarBola(-1);
-        }
-
-        const placar = document.getElementById("score");
-        if (placar) {
-            placar.textContent = `${pontosJogador} - ${pontosComputador}`;
-        }
-    }
-
-    function loop() {
-        atualizar();
-        desenhar();
-        animacao = requestAnimationFrame(loop);
-    }
-
-    function encerrar() {
-        rodando = false;
-        cancelAnimationFrame(animacao);
-    }
-
-    const reiniciar = document.getElementById("restart");
-    if (reiniciar) {
-        reiniciar.addEventListener("click", () => {
-            pontosJogador = 0;
-            pontosComputador = 0;
-            jogador = altura / 2 - raqueteAltura / 2;
-            computador = altura / 2 - raqueteAltura / 2;
-            reiniciarBola(Math.random() > 0.5 ? 1 : -1);
-            rodando = true;
+        function novaPartida() {
             cancelAnimationFrame(animacao);
-            loop();
-        });
-    }
 
-    window.addEventListener("pagehide", encerrar);
-
-    loop();
-})();yId("restart");
-    if (reiniciar) {
-        reiniciar.addEventListener("click", () => {
             pontosJogador = 0;
-            pontosComputador = 0;
-            jogador = altura / 2 - raqueteAltura / 2;
-            computador = altura / 2 - raqueteAltura / 2;
+            pontosInimigo = 0;
+
+            jogador.y = H / 2 - jogador.h / 2;
+            inimigo.y = H / 2 - inimigo.h / 2;
+
+            ativo = true;
+
+            if (gameOver) {
+                gameOver.hidden = true;
+            }
+
+            atualizarPlacar();
             reiniciarBola(Math.random() > 0.5 ? 1 : -1);
-            rodando = true;
-            cancelAnimationFrame(animacao);
+
+            desenhar();
             loop();
+        }
+
+        document.addEventListener("keydown", evento => {
+            teclas[evento.key] = true;
+
+            if (["ArrowUp", "ArrowDown", " "].includes(evento.key)) {
+                evento.preventDefault();
+            }
         });
-    }
 
-    window.addEventListener("pagehide", encerrar);
-
-    loop();
-})();
-    const largura = canvas.width;
-    const altura = canvas.height;
-
-    const raqueteAltura = 90;
-    const raqueteLargura = 12;
-
-    let jogador = altura / 2 - raqueteAltura / 2;
-    let computador = altura / 2 - raqueteAltura / 2;
-
-    let bola = {
-        x: largura / 2,
-        y: altura / 2,
-        vx: 5,
-        vy: 3,
-        tamanho: 12
-    };
-
-    let pontosJogador = 0;
-    let pontosComputador = 0;
-    let rodando = true;
-    let animacao;
-
-    const teclas = {};
-
-    document.addEventListener("keydown", e => {
-        teclas[e.key] = true;
-        if (["ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
-    });
-
-    document.addEventListener("keyup", e => {
-        teclas[e.key] = false;
-    });
-
-    function reiniciarBola(direcao) {
-        bola.x = largura / 2;
-        bola.y = altura / 2;
-        bola.vx = 5 * direcao;
-        bola.vy = (Math.random() * 4) - 2;
-    }
-
-    function desenhar() {
-        ctx.fillStyle = "#080d0a";
-        ctx.fillRect(0, 0, largura, altura);
-
-        ctx.strokeStyle = "#24502f";
-        ctx.setLineDash([10, 10]);
-        ctx.beginPath();
-        ctx.moveTo(largura / 2, 0);
-        ctx.lineTo(largura / 2, altura);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.shadowColor = "#00ff66";
-        ctx.shadowBlur = 15;
-        ctx.fillStyle = "#00ff66";
-
-        ctx.fillRect(15, jogador, raqueteLargura, raqueteAltura);
-        ctx.fillRect(largura - 27, computador, raqueteLargura, raqueteAltura);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(bola.x, bola.y, bola.tamanho, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-
-        ctx.fillStyle = "#baffc9";
-        ctx.font = "bold 32px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(pontosJogador, largura / 2 - 60, 45);
-        ctx.fillText(pontosComputador, largura / 2 + 60, 45);
-    }
-
-    function atualizar() {
-        if (!rodando) return;
-
-        if (teclas.ArrowUp || teclas.w) jogador -= 7;
-        if (teclas.ArrowDown || teclas.s) jogador += 7;
-
-        jogador = Math.max(0, Math.min(altura - raqueteAltura, jogador));
-
-        const centroComputador = computador + raqueteAltura / 2;
-        if (centroComputador < bola.y - 10) computador += 4;
-        if (centroComputador > bola.y + 10) computador -= 4;
-
-        computador = Math.max(0, Math.min(altura - raqueteAltura, computador));
-
-        bola.x += bola.vx;
-        bola.y += bola.vy;
-
-        if (bola.y <= bola.tamanho || bola.y >= altura - bola.tamanho) {
-            bola.vy *= -1;
-        }
-
-        if (
-            bola.vx < 0 &&
-            bola.x - bola.tamanho <= 27 &&
-            bola.y >= jogador &&
-            bola.y <= jogador + raqueteAltura
-        ) {
-            bola.vx = Math.abs(bola.vx) * 1.05;
-            bola.vy += (bola.y - jogador - raqueteAltura / 2) * 0.08;
-        }
-
-        if (
-            bola.vx > 0 &&
-            bola.x + bola.tamanho >= largura - 27 &&
-            bola.y >= computador &&
-            bola.y <= computador + raqueteAltura
-        ) {
-            bola.vx = -Math.abs(bola.vx) * 1.05;
-            bola.vy += (bola.y - computador - raqueteAltura / 2) * 0.08;
-        }
-
-        if (bola.x < 0) {
-            pontosComputador++;
-            reiniciarBola(1);
-        }
-
-        if (bola.x > largura) {
-            pontosJogador++;
-            reiniciarBola(-1);
-        }
-
-        const placar = document.getElementById("score");
-        if (placar) {
-            placar.textContent = `${pontosJogador} - ${pontosComputador}`;
-        }
-    }
-
-    function loop() {
-        atualizar();
-        desenhar();
-        animacao = requestAnimationFrame(loop);
-    }
-
-    function encerrar() {
-        rodando = false;
-        cancelAnimationFrame(animacao);
-    }
-
-    const reiniciar = document.getElementById("restart");
-    if (reiniciar) {
-        reiniciar.addEventListener("click", () => {
-            pontosJogador = 0;
-            pontosComputador = 0;
-            jogador = altura / 2 - raqueteAltura / 2;
-            computador = altura / 2 - raqueteAltura / 2;
-            reiniciarBola(Math.random() > 0.5 ? 1 : -1);
-            rodando = true;
-            cancelAnimationFrame(animacao);
-            loop();
+        document.addEventListener("keyup", evento => {
+            teclas[evento.key] = false;
         });
+
+        if (restart) {
+            restart.addEventListener("click", novaPartida);
+        }
+
+        novaPartida();
+        console.log("ZENTRAX PONG iniciado!");
     }
 
-    window.addEventListener("pagehide", encerrar);
-
-    loop();
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", iniciarPong, {
+            once: true
+        });
+    } else {
+        iniciarPong();
+    }
 })();
