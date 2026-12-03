@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080d0a">
+    <title>ZENTRAX GAMES</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="header">
+        <h1>ZENTRAX <span>GAMES</span></h1>
+        <p>Sua central de jogos!</p>
+    </header>
+
+    <main>
+        <section id="menu">
+            <h2>ESCOLHA SEU JOGO</h2>
+
+            <div id="lista-jogos">
+                <button data-game="cobrinha">🐍 Jogo da Cobrinha</button>
+                <button data-game="pong">🏓 Pong</button>
+                <button data-game="memoria">🧠 Jogo da Memória</button>
+                <button data-game="forca">🔤 Jogo da Forca</button>
+            </div>
+        </section>
+
+        <section id="area-jogo" hidden>
+            <button id="voltar">← VOLTAR AO MENU</button>
+
+            <h2 id="titulo-jogo">ZENTRAX GAME</h2>
+
+            <p id="score">Pontuação: 0</p>
+
+            <div id="game-container">
+                <canvas id="game-canvas" width="600" height="400"></canvas>
+                <div id="game-over" hidden></div>
+            </div>
+
+            <button id="restart">REINICIAR JOGO</button>
+
+            <div id="controles">
+                <button data-direction="up">⬆️</button>
+                <div>
+                    <button data-direction="left">⬅️</button>
+                    <button data-direction="down">⬇️</button>
+                    <button data-direction="right">➡️</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>© 2026 ZENTRAX GAMES - Todos os direitos reservados.</p>
+    </footer>
+
+    <script src="js/engine.js"></script>
+    <script src="js/jogos/zentrax-games.js"></script>
+    <script src="script.js"></script>
+
+</body>
+</html>
